@@ -1,0 +1,19 @@
+Quantum Reflex
+Copyright 2026 Matthias Mende
+
+Licensed under the Apache License, Version 2.0. See the file LICENSE.
+
+Quantum Reflex as published in this repository up to release v1.0.0 and commit
+51e2da1 (17 August 2026) was published under the MIT License. Those copies
+stay under it.
+
+vendor/qid-connect-server/ is a verbatim copy of @qid/connect-server 1.7.0,
+the server of qID Connect, by the same author. tools/signer/btx-sign-ownership.mjs
+and test/lib/btx-sign-ownership.mjs are copies of its reference signer. qID
+Connect was published under the MIT License up to version 1.7.2. These copies
+are never edited here and keep that licence, as their headers state, until
+they are copied again from a later version.
+
+No code of third parties is copied into this repository. The dependencies
+(@noble/post-quantum, @noble/hashes and @scure/base, each under the MIT
+License) are installed from the package registry.

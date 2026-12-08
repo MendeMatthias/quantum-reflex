@@ -3,7 +3,7 @@
 //
 //   bun test/relic-live.mjs
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 import { nameFromCommitment, sanitizeName, fetchRelicNames } from "../lib/relic-name.mjs";
 
 let passed = 0, failed = 0, skipped = 0;

@@ -111,4 +111,4 @@ and the server SDK **as-is** — the vendored server is a verbatim copy, never a
 fork, and the verifier is never touched.
 
 ---
-MIT. Built on qID Connect by [qid.dev](https://qid.dev).
+Licensed under the Apache License 2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE). Releases up to v1.0.0 were published under MIT and keep that licence. Built on qID Connect by [qid.dev](https://qid.dev).

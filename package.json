@@ -7,7 +7,7 @@
   "scripts": {
     "start": "bun server.mjs",
     "dev": "QID_ORIGIN=http://localhost:8899 QID_SESSION_SECRET=dev-only-secret-do-not-use-in-prod-32c QID_DB=./data/dev.sqlite bun server.mjs",
-    "test": "bun test/e2e.mjs",
+    "test": "bun test/e2e.mjs && bun test/licence.mjs",
     "test:relics": "bun test/relic-live.mjs"
   },
   "dependencies": {
@@ -15,5 +15,5 @@
     "@noble/hashes": "2.2.0",
     "@scure/base": "2.2.0"
   },
-  "license": "MIT"
+  "license": "Apache-2.0"
 }

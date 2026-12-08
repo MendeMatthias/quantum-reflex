@@ -10,7 +10,7 @@
 # Edit the two values below, then it needs no other input. The session secret is
 # generated once and kept across re-runs.
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 
 # ---- EDIT THESE TWO ---------------------------------------------------------
