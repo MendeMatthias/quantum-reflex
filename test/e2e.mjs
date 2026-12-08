@@ -7,7 +7,7 @@
 //
 //   bun test/e2e.mjs
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 import { buildProof } from "./lib/btx-sign-ownership.mjs";
 

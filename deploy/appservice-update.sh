@@ -7,7 +7,7 @@
 # Run in Azure Cloud Shell:
 #   curl -fsSL https://raw.githubusercontent.com/MendeMatthias/quantum-reflex/main/deploy/appservice-update.sh | bash
 #
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 
 RG=quantum-reflex

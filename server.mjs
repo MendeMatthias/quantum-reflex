@@ -13,7 +13,7 @@
 //   QID_SESSION_SECRET=$(openssl rand -hex 24) \
 //   QID_DB=/var/lib/quantum-reflex/qid.sqlite  bun server.mjs
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";

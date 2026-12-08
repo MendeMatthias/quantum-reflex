@@ -4,7 +4,7 @@
 //
 //   bun test/seed.mjs [origin]        # default http://localhost:8899
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 import { buildProof } from "./lib/btx-sign-ownership.mjs";
 
 const ORIGIN = process.argv[2] || "http://localhost:8899";
