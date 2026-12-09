@@ -118,4 +118,4 @@ and the server SDK **as-is** — the vendored server is a verbatim copy, never a
 fork, and the verifier is never touched.
 
 ---
-Licensed under the Apache License 2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE). Releases up to v1.0.0 were published under MIT and keep that licence. Built on qID Connect by [qid.dev](https://qid.dev).
+Licensed under the Apache License 2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE). Releases up to v1.0.0 were published under MIT and keep that licence. `vendor/qid-connect-server` and `tools/signer` are verbatim copies from qID Connect 1.7.2 and are under Apache-2.0 too. Two files keep the MIT licence in their headers: the frozen v1 verifier, which is pinned by hash and never edited, and the earlier signer copy in `test/lib`, until it is copied again. [NOTICE](NOTICE) names them. Built on qID Connect by [qid.dev](https://qid.dev).

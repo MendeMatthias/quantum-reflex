@@ -7,12 +7,21 @@ Quantum Reflex as published in this repository up to release v1.0.0 and commit
 51e2da1 (17 August 2026) was published under the MIT License. Those copies
 stay under it.
 
-vendor/qid-connect-server/ is a verbatim copy of @qid/connect-server 1.7.0,
-the server of qID Connect, by the same author. tools/signer/btx-sign-ownership.mjs
-and test/lib/btx-sign-ownership.mjs are copies of its reference signer. qID
-Connect was published under the MIT License up to version 1.7.2. These copies
-are never edited here and keep that licence, as their headers state, until
-they are copied again from a later version.
+vendor/qid-connect-server/ is a verbatim copy of @qid/connect-server 1.7.2,
+the server of qID Connect, by the same author, and
+tools/signer/btx-sign-ownership.mjs is a copy of its reference signer. Both
+were copied from qID Connect after its change to the Apache License,
+Version 2.0, of 8 December 2026, and are under that licence, as their headers
+state, with one exception:
+vendor/qid-connect-server/src/verifier/btx-ownership-verify.js is the frozen
+qID Sign-In v1 reference verifier. It is pinned by hash and never edited, so
+it keeps the MIT License it was published under on 2026-07-07, as its header
+states.
+
+test/lib/btx-sign-ownership.mjs is an earlier copy of the same reference
+signer, taken while qID Connect was published under the MIT License. It is
+never edited here and keeps that licence, as its header states, until it is
+copied again from a later version.
 
 No code of third parties is copied into this repository. The dependencies
 (@noble/post-quantum, @noble/hashes and @scure/base, each under the MIT
