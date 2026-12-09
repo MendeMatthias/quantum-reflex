@@ -4,7 +4,7 @@
 // on node:crypto so the SDK carries zero extra dependencies. The subject is
 // the verified BTX address. No user id, no email, the address is the account.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 

@@ -22,7 +22,7 @@
 // POST /api/qid/logout. Remember to pass apiPath: "/api/qid" to
 // createQidConnect so QR sign-in points phones at the right proof URL.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 function json(status, body, headers = {}) {
   return new Response(JSON.stringify(body), {

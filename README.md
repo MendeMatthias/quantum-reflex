@@ -48,9 +48,12 @@ use the reference signer (below) or the seed script.
 ## Test
 
 ```sh
-bun test             # test/e2e.mjs — boots the server and drives the FULL qID flow
+bun run test         # test/e2e.mjs — boots the server and drives the FULL qID flow
                      # with real post-quantum proofs: challenge -> proof -> verify
-                     # -> session cookie -> guarded /score -> ranked leaderboard.
+                     # -> session cookie -> guarded /score -> ranked leaderboard;
+                     # then the licence check, the vendor pin (sha256 per vendored
+                     # file) and the upgrade test (what 1.7.0 left behind still works).
+cd vendor/qid-connect-server && bun test   # the vendored package's own tests
 ```
 
 Seed a running dev server with demo scores (real proofs, like wallets):
@@ -80,11 +83,15 @@ See [`deploy/DEPLOY.md`](deploy/DEPLOY.md) — VM + Caddy + systemd on
 server.mjs                 the one server (static + /qid + /score + /leaderboard + /relic-name)
 public/index.html          the whole frontend (game, board, qID + relic wiring) — one file
 lib/relic-name.mjs         address -> forged relic name (BZA1 name-on-chain + engraving)
-vendor/qid-connect-server/ verbatim @qid/connect-server v1.5.2 (see VENDORED.md; do not edit)
+vendor/qid-connect-server/ verbatim @qid/connect-server v1.7.2 (see VENDORED.md; do not edit)
+tools/signer/              the reference signer, verbatim from qID Connect (the vendored tests use it)
 test/e2e.mjs               full-flow backend test (real PQ proofs)
+test/vendor-pin.mjs        the vendored copy, pinned by sha256 per file (test/vendor-pin.sha256)
+test/connect-upgrade.mjs   accounts, sessions and open sign-ins made by 1.7.0 still work
+test/fixtures/             the fixed file 1.7.0 made, and the script that made it once
 test/relic-live.mjs        relic-name decode tests (pure + live btxscan)
 test/seed.mjs              demo-data seeder
-test/lib/                  the reference signer (buildProof), for tests only
+test/lib/                  an older copy of the reference signer (buildProof), used by test/e2e.mjs
 deploy/                    systemd unit, Caddy vhost, env template, DEPLOY.md
 ```
 

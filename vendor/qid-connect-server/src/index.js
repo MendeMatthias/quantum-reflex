@@ -4,7 +4,7 @@
 // of their BTX address with a post-quantum signature and that address IS
 // their identity in your app. No email, no password.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 export { createQidConnect } from "./core.js";
 export { qidMiddleware, requireQidSession } from "./middleware.js";
