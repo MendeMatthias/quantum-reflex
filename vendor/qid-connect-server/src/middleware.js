@@ -19,7 +19,7 @@
 //   GET  /session     -> { address, account, expiresAt } or 401
 //   POST /logout      -> clears the session cookie
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 const MAX_BODY_BYTES = 64 * 1024; // a v1 proof bundle is about 9 KB
 

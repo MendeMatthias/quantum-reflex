@@ -1,6 +1,6 @@
 {
   "name": "@qid/connect-server",
-  "version": "1.7.0",
+  "version": "1.7.2",
   "description": "qID Connect server SDK: issue challenges, verify post-quantum ownership proofs, create accounts by BTX address, issue sessions.",
   "type": "module",
   "private": true,
@@ -14,7 +14,7 @@
   "scripts": {
     "test": "bun test"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "dependencies": {
     "@noble/post-quantum": "^0.6.1",
     "@noble/hashes": "^2.2.0",

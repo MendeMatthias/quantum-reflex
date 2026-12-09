@@ -32,7 +32,7 @@
 //   --out <path>             write the proof JSON to a file (default: stdout)
 //   --pretty                 pretty-print the JSON
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 import { slh_dsa_shake_128s } from "@noble/post-quantum/slh-dsa.js";

@@ -6,7 +6,7 @@
 // verifier/VERIFIER-PIN.md). This file adds only policy and plumbing:
 // nonce issuance, account lookup by address, session tokens.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 import { makeChallenge, verifySignIn } from "./verifier/btx-ownership-verify.js";
 import { signSession, verifySessionToken } from "./session.js";

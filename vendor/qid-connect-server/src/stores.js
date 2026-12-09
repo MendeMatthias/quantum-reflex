@@ -3,7 +3,7 @@
 // Default in-memory stores plus the interfaces production deployments
 // implement on Redis or a database. Both interfaces are tiny on purpose.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 // Nonce store. The server only accepts nonces it issued, once, within a TTL.
 // It also carries the cross-device rendezvous state for QR sign-in: when a

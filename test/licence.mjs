@@ -22,14 +22,20 @@ const PRODUCT = "Quantum Reflex";
 // The standard Apache-2.0 text, the same bytes as in qID core, qID Login and qid.dev.
 const APACHE_2_0_SHA256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30";
 
-// Copies of code published under MIT, never edited here. They keep the licence
-// they were copied under until they are re-copied from an Apache-2.0 version.
-// NOTICE names each of them.
+// Files published under MIT and never edited here; NOTICE names each of them.
+// The first is the frozen qID Sign-In v1 verifier: it is pinned by hash, so
+// its header cannot change and it stays MIT, upstream as well. The second is an
+// earlier copy of the reference signer, which keeps MIT until it is re-copied
+// from an Apache-2.0 version. (The rest of vendor/qid-connect-server/ and
+// tools/signer/ were on this list until they were re-copied from the
+// Apache-2.0 qID Connect at 1.7.2.)
 const KEEPS_ITS_LICENCE = [
-  "vendor/qid-connect-server/",
-  "tools/signer/btx-sign-ownership.mjs",
+  "vendor/qid-connect-server/src/verifier/btx-ownership-verify.js",
   "test/lib/btx-sign-ownership.mjs"
 ];
+
+// Copies that are under Apache-2.0 like the rest, which NOTICE still names.
+const NOTICE_ALSO_NAMES = ["vendor/qid-connect-server/", "tools/signer/btx-sign-ownership.mjs"];
 
 // Lines that speak about something else than this repository's own code.
 const ALLOWED_LINES = [];
@@ -57,7 +63,7 @@ check(
   "NOTICE names the licence",
   notice.includes("Licensed under the Apache License, Version 2.0. See the file LICENSE.")
 );
-for (const rel of KEEPS_ITS_LICENCE) {
+for (const rel of [...NOTICE_ALSO_NAMES, ...KEEPS_ITS_LICENCE]) {
   check(`NOTICE names ${rel}`, notice.replace(/\s+/g, " ").includes(rel.replace(/\/$/, "")));
 }
 

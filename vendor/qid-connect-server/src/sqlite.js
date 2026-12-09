@@ -30,7 +30,7 @@
 // reference for how the operations must behave. The conformance tests in
 // test/stores.test.js run against any adapter; point them at yours.
 //
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: Apache-2.0
 
 // Re-claim window for a lost 'done' response. MUST match stores.js — the two
 // implementations are held to one shared conformance suite, so a drift here shows up
