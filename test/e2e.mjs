@@ -9,6 +9,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { createServer } from "node:http";
+import { connect } from "node:net";
 import { buildProof } from "./lib/btx-sign-ownership.mjs";
 
 const HERE = new URL(".", import.meta.url).pathname;
@@ -69,6 +71,21 @@ async function signIn(base, origin) {
   if (!m) throw new Error("no session cookie set");
   return { cookie: m[1], address: vBody.address, origin };
 }
+
+// Sends one raw request, for what fetch() would tidy up first. Gives the status, or the reason there
+// was none. With `hangUp` the client goes away right after sending.
+function rawStatus(port, text, { hangUp = false } = {}) {
+  return new Promise((resolve) => {
+    const socket = connect(port, "127.0.0.1", () => socket.write(text, () => hangUp && end("gone")));
+    const end = (v) => { clearTimeout(timer); socket.destroy(); resolve(v); };
+    const timer = setTimeout(end, 3000, "no answer");
+    let got = "";
+    socket.on("data", (d) => { got += d; if (got.includes("\r\n")) end(Number(got.split(" ")[1])); });
+    socket.on("error", (e) => end(e.code));
+    socket.on("close", () => end("closed"));
+  });
+}
+const UNREADABLE = ["//", "//[", "http://[", "http://a:b:c/"];
 
 // The status of a GET, or the reason there was none.
 async function statusOf(url, headers = {}) {
@@ -190,19 +207,40 @@ async function main() {
 
     console.log("\nmalformed paths");
     for (const path of ["/%", "/%zz"]) eq(await statusOf(BASE_A + path), 400, `GET ${path} -> 400`);
+    for (const address of UNREADABLE) {
+      eq(await rawStatus(PORT_A, `GET ${address} HTTP/1.1\r\nHost: localhost\r\n\r\n`), 400, `GET ${address} -> 400`);
+    }
+
+    console.log("\nbodies");
+    const send = (body) => fetch(BASE_A + "/score", {
+      method: "POST", headers: { "Content-Type": "application/json", Origin: ORIGIN_A, Cookie: alice.cookie }, body,
+    }).then(async (r) => `${r.status} ${(await r.json()).reason}`, (e) => e.code || e.name);
+    for (const kb of [9, 100, 3000]) {
+      eq(await send(JSON.stringify({ ms: 200, name: "a".repeat(kb * 1024) })), "400 bad_request_body", `${kb} KB`);
+    }
+    eq(await send('{"ms":{"toString":null}}'), "400 bad_score", "a score that is not a number");
+    eq(await send("{"), "400 bad_request_body", "not JSON");
+    eq(await send(""), "400 bad_request_body", "empty");
+    await rawStatus(PORT_A, `POST /score HTTP/1.1\r\nHost: localhost\r\nCookie: ${alice.cookie}\r\nContent-Length: 1000\r\n\r\n{"ms`, { hangUp: true });
     eq(await statusOf(BASE_A + "/"), 200, "the page is served");
   } finally {
     srvA.kill();
   }
 
-  // ---- Boot B: rate limiting ON -------------------------------------------
+  // ---- Boot B: rate limiting ON, relics on against a local stand-in for the relic API ----
+  let lookups = 0;
+  const relicApi = createServer((_req, res) => {
+    lookups++;
+    setTimeout(() => { res.setHeader("Content-Type", "application/json"); res.end('{"held":[]}'); }, 200);
+  });
+  await new Promise((resolve) => relicApi.listen(0, "127.0.0.1", resolve));
   const PORT_B = 8972;
   const BASE_B = `http://127.0.0.1:${PORT_B}`;
   const ORIGIN_B = `http://localhost:${PORT_B}`;
   const srvB = startServer({
     QID_ORIGIN: ORIGIN_B, QID_HOST: "127.0.0.1", QID_PORT: String(PORT_B),
     QID_SESSION_SECRET: "e2e-secret-32-chars-minimum-bbbbbbbbbb", QID_DB: `${ROOT}data/e2e-b.sqlite`,
-    QR_RATE_MS: "5000",
+    QR_RATE_MS: "5000", QR_RELICS: "on", QR_BTXSCAN: `http://127.0.0.1:${relicApi.address().port}`,
   });
   try {
     await waitForHealth(BASE_B);
@@ -210,8 +248,14 @@ async function main() {
     const carol = await signIn(BASE_B, ORIGIN_B);
     eq((await postScore(BASE_B, carol, 200)).status, 200, "1st rapid score accepted");
     eq((await postScore(BASE_B, carol, 210)).status, 429, "2nd rapid score rate-limited (429)");
+
+    console.log("\none relic lookup per account at a time");
+    const answers = await Promise.all(Array.from({ length: 5 }, () => statusOf(BASE_B + "/relic-name", { Cookie: carol.cookie })));
+    ok(answers.every((s) => s === 200), "five requests at once are answered");
+    eq(lookups, 1, "with one lookup");
   } finally {
     srvB.kill();
+    relicApi.close();
   }
 
   // ---- Boot C: a copy with a fault in the static file code and in one signed-in route ----

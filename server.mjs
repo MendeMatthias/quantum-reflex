@@ -164,18 +164,22 @@ function sendJson(res, status, body) {
   res.end(data);
 }
 
+// Leaving the read loop early closes the connection, and the client never sees
+// the answer. So a body that is too big is read to its end without keeping it,
+// up to this size.
+const MAX_DRAIN = 8 * 1024 * 1024;
+
 // Read a small JSON body. Score bodies are tiny; 8KB is plenty.
 async function readJsonBody(req, maxBytes = 8 * 1024) {
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
     total += chunk.length;
-    if (total > maxBytes) throw new Error("body_too_large");
-    chunks.push(chunk);
+    if (total > MAX_DRAIN) throw new Error("body_too_large");
+    if (total <= maxBytes) chunks.push(chunk);
   }
-  const text = Buffer.concat(chunks).toString("utf8");
-  if (!text) return {};
-  return JSON.parse(text);
+  if (total > maxBytes) throw new Error("body_too_large");
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
 function getCookie(req, name) {
@@ -257,7 +261,7 @@ function handleScore(req, res) {
         return sendJson(res, 400, { ok: false, reason: "bad_request_body" });
       }
 
-      const ms = Math.round(Number(body?.ms));
+      const ms = typeof body?.ms === "number" ? Math.round(body.ms) : NaN;
       if (!Number.isFinite(ms) || ms < MIN_MS || ms > MAX_MS) {
         return sendJson(res, 400, { ok: false, reason: "bad_score" });
       }
@@ -322,7 +326,7 @@ async function handleLeaderboard(req, res, query) {
 // cached; relics off / btxscan down / no relics all return an empty list, so
 // this never blocks a sign-in.
 // ---------------------------------------------------------------------------
-const relicCache = new Map(); // address -> { at, names }
+const relicCache = new Map(); // address -> { at, names }, names is a promise
 // Dev/demo only: on an http (non-prod) origin, QR_RELIC_DEBUG_ADDRESS makes the
 // lookup resolve THIS address's relics instead of the caller's, so the relic
 // chips can be exercised locally without holding a wallet. Inert over https.
@@ -335,19 +339,16 @@ function handleRelicName(req, res) {
     const address = DEBUG_RELIC_ADDR || req.qidSession.address;
     if (!RELICS_ENABLED) return sendJson(res, 200, { ok: true, names: [] });
     const now = Date.now();
-    const hit = relicCache.get(address);
-    if (hit && now - hit.at < RELIC_TTL_MS) return sendJson(res, 200, { ok: true, names: hit.names });
-    let names = [];
-    try {
-      names = await fetchRelicNames(address, { base: BTXSCAN_BASE, timeoutMs: 6000 });
-    } catch {
-      names = [];
+    let hit = relicCache.get(address);
+    if (!hit || now - hit.at >= RELIC_TTL_MS) {
+      // Kept from the start of the lookup, so requests that arrive meanwhile share it.
+      hit = { at: now, names: fetchRelicNames(address, { base: BTXSCAN_BASE, timeoutMs: 6000 }).catch(() => []) };
+      relicCache.set(address, hit);
+      if (relicCache.size > 5000) {
+        for (const [k, v] of relicCache) if (now - v.at > RELIC_TTL_MS) relicCache.delete(k);
+      }
     }
-    relicCache.set(address, { at: now, names });
-    if (relicCache.size > 5000) {
-      for (const [k, v] of relicCache) if (now - v.at > RELIC_TTL_MS) relicCache.delete(k);
-    }
-    return sendJson(res, 200, { ok: true, names });
+    return sendJson(res, 200, { ok: true, names: await hit.names });
   });
 }
 
@@ -378,13 +379,7 @@ async function serveStatic(req, res, path) {
     res.statusCode = 405;
     return res.end("method not allowed\n");
   }
-  let rel;
-  try {
-    rel = decodeURIComponent(path);
-  } catch {
-    res.statusCode = 400;
-    return res.end("bad request\n");
-  }
+  let rel = decodeURIComponent(path);
   if (rel === "/" || rel === "") rel = "/index.html";
   // Resolve inside PUBLIC_DIR and reject traversal.
   const full = normalize(join(PUBLIC_DIR, rel));
@@ -500,15 +495,16 @@ const server = createServer((req, res) => answer(res, () => route(req, res)));
 
 function route(req, res) {
   securityHeaders(res);
-  let path, query;
+  // An address that cannot be read is refused here, for every route below.
+  let url;
   try {
-    const url = new URL(req.url, "http://internal");
-    path = url.pathname;
-    query = url.searchParams;
+    url = new URL(req.url, "http://internal");
+    decodeURIComponent(url.pathname);
   } catch {
-    path = "/";
-    query = new URLSearchParams();
+    res.statusCode = 400;
+    return res.end("bad request\n");
   }
+  const { pathname: path, searchParams: query } = url;
 
   if (path === "/healthz") {
     res.setHeader("Content-Type", "text/plain");
