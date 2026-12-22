@@ -23,6 +23,11 @@ signer, taken while qID Connect was published under the MIT License. It is
 never edited here and keeps that licence, as its header states, until it is
 copied again from a later version.
 
-No code of third parties is copied into this repository. The dependencies
+public/assets/fonts/ holds copies of two typefaces, Instrument Sans and Geist Mono,
+each under the SIL Open Font License, Version 1.1. The licence texts, with the
+copyright lines, are next to the files: OFL-InstrumentSans.txt and
+OFL-GeistMono.txt.
+
+No other code of third parties is copied into this repository. The dependencies
 (@noble/post-quantum, @noble/hashes and @scure/base, each under the MIT
 License) are installed from the package registry.
