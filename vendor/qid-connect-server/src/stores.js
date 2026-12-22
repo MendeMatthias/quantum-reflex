@@ -5,6 +5,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { createHash, timingSafeEqual } from "node:crypto";
+
 // Nonce store. The server only accepts nonces it issued, once, within a TTL.
 // It also carries the cross-device rendezvous state for QR sign-in: when a
 // remote signer (phone wallet) submits the proof, the verified address is
@@ -35,6 +37,13 @@
 // with PEXPIRE ttlMs; consume/retire = compare then HSET used; claim = compare
 // secret, and on first done set claimedAt, then re-serve done until the grace
 // elapses.
+//
+// Secret comparison rule for every adapter: fetch the record by its nonce and
+// compare the poll secret in application code with secretsEqual() below
+// (crypto.timingSafeEqual on equal-length digests). Never compare it inside the
+// datastore (SQL `secret = ?`, a Lua `==`, a Redis WATCH on the value): those
+// comparisons short-circuit on the first differing byte.
+
 // Re-claim window for a lost 'done' response. Widened from 30s because it now also
 // has to cover a HUMAN step: poll() reports the address first and only mints a session
 // after the user confirms it (see the address confirmation gate in core.js), and both
@@ -95,7 +104,7 @@ export class IssuedNonceStore {
   retire(nonce, secret, now = Date.now()) {
     const rec = this._live(nonce, now);
     if (!rec || rec.used) return false;
-    if (!rec.secret || !timingSafeEqualStr(rec.secret, secret)) return false;
+    if (!rec.secret || !secretsEqual(rec.secret, secret)) return false;
     rec.used = true;
     return true;
   }
@@ -107,7 +116,7 @@ export class IssuedNonceStore {
   }
   claim(nonce, secret, now = Date.now()) {
     const rec = this._live(nonce, now);
-    if (!rec || !rec.secret || !timingSafeEqualStr(rec.secret, secret)) {
+    if (!rec || !rec.secret || !secretsEqual(rec.secret, secret)) {
       return { status: "expired" };
     }
     if (rec.address) {
@@ -124,11 +133,15 @@ export class IssuedNonceStore {
   }
 }
 
-function timingSafeEqualStr(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
+// Constant-time poll-secret comparison shared by every built-in store. Both
+// sides are hashed to 32-byte SHA-256 digests first, so crypto.timingSafeEqual
+// always gets equal-length buffers and neither the content nor the length of
+// the stored secret leaks through timing. Non-strings never match.
+export function secretsEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const da = createHash("sha256").update(a, "utf8").digest();
+  const db = createHash("sha256").update(b, "utf8").digest();
+  return timingSafeEqual(da, db);
 }
 
 // Account store. The address is the primary key. That is the whole model.

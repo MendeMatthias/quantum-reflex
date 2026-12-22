@@ -15,6 +15,13 @@ import { IssuedNonceStore, MemoryAccounts } from "./stores.js";
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 
+// Session secret sanity floor: fewer distinct characters than this means the
+// secret is a placeholder or a repeated pattern ("a" x 40, "abab...", "0101..."),
+// not a random value. This is a cheap tripwire, not an entropy estimate: a
+// random 32-character secret drawn from any alphabet of 10+ symbols (decimal,
+// hex, base64) fails it with probability below 1e-7.
+const MIN_SECRET_DISTINCT_CHARS = 6;
+
 function randomHex(bytes) {
   const b = new Uint8Array(bytes);
   crypto.getRandomValues(b);
@@ -30,8 +37,10 @@ function randomHex(bytes) {
 //                    Lowercase scheme and host, no path, no trailing slash.
 //                    Challenges are bound to it; proofs made for any other
 //                    origin are rejected.
-//   sessionSecret    required. A random string, at least 32 characters. Signs
-//                    session tokens. Rotating it signs everyone out.
+//   sessionSecret    required. A random string, at least 32 characters with at
+//                    least 6 distinct characters (refuses placeholders such as
+//                    "x" repeated). Signs session tokens. Rotating it signs
+//                    everyone out. Generate it: openssl rand -hex 32.
 //   ttlMs            challenge freshness window, default 5 minutes.
 //   skewMs           tolerated clock skew, default 60 seconds.
 //   sessionMaxAgeMs  session lifetime, default 30 days.
@@ -73,6 +82,16 @@ export function createQidConnect(options = {}) {
   if (typeof sessionSecret !== "string" || sessionSecret.length < 32) {
     throw new Error(
       "createQidConnect: sessionSecret must be a random string of at least 32 characters"
+    );
+  }
+  // Length alone accepts "aaaa...a". Refuse a secret with almost no character
+  // diversity: it is a placeholder or a pattern, and an HS256 key an attacker
+  // can guess forges a session for any address.
+  if (new Set(sessionSecret).size < MIN_SECRET_DISTINCT_CHARS) {
+    throw new Error(
+      `createQidConnect: sessionSecret has fewer than ${MIN_SECRET_DISTINCT_CHARS} distinct characters, ` +
+        "so it is a placeholder or a repeated pattern, not a random value. " +
+        "Generate one with: openssl rand -hex 32"
     );
   }
 

@@ -11,17 +11,27 @@
 //   app.use("/qid", qidMiddleware(qid));
 //
 // Routes (relative to the mount point):
-//   POST /challenge   -> { request, challenge, pollSecret }
+//   POST /challenge   -> { request, challenge, pollSecret, pollSecretHeader }
 //   POST /verify      -> { ok, address, account } and sets the session cookie
 //   POST /proof       -> remote signer (phone) submits a proof; no cookie
-//   GET  /poll        -> ?nonce&secret; browser claims the session when the
-//                        remote proof lands; sets the cookie on "done"
+//   GET  /poll        -> ?nonce, poll secret in the X-Qid-Poll-Secret header
+//                        (or ?secret, kept for older clients); browser claims
+//                        the session when the remote proof lands; sets the
+//                        cookie on "done"
 //   GET  /session     -> { address, account, expiresAt } or 401
 //   POST /logout      -> clears the session cookie
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { POLL_SECRET_HEADER, SECRET_MISSING, challengeResponse, isJsonObject, pickPollSecret } from "./http-shared.js";
+
 const MAX_BODY_BYTES = 64 * 1024; // a v1 proof bundle is about 9 KB
+
+function tooLarge() {
+  const e = new Error("body_too_large");
+  e.tooLarge = true;
+  return e;
+}
 
 function sendJson(res, status, body) {
   const data = JSON.stringify(body);
@@ -31,14 +41,49 @@ function sendJson(res, status, body) {
   res.end(data);
 }
 
-// Read and parse a JSON body. Uses req.body when a body parser already ran.
+// Read and parse a JSON body, capped at MAX_BODY_BYTES on every path.
+//
+// When a body parser already ran (express.json(), express.raw(),
+// express.text(), or anything else that sets req.body), the stream is consumed
+// and the raw byte count is gone, so the cap is enforced on what is left:
+//   - a declared Content-Length above the cap is refused outright;
+//   - a Buffer / Uint8Array / string body is measured in bytes, then parsed;
+//   - an already-parsed object is measured by its JSON re-serialization, which
+//     equals the raw size up to insignificant whitespace and escape spelling;
+//   - a parsed null, number or boolean (express.json({ strict: false })) is
+//     returned as it is, so the caller refuses it like the same body unparsed.
+// The parser's own limit (express.json() defaults to 100 KB) still bounds the
+// memory it used before we see the body; set it to 64kb to match, as
+// INTEGRATION.md says.
 async function readJsonBody(req) {
-  if (req.body && typeof req.body === "object") return req.body;
+  const declared = Number(req.headers?.["content-length"]);
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw tooLarge();
+  const pre = req.body;
+  // null means "JSON null" only when the stream has been read; some frameworks
+  // preset req.body = null before any parser runs, and then the stream decides.
+  if (pre === null && req.readableEnded === true) return null;
+  if (pre != null) {
+    if (typeof pre === "string" || pre instanceof Uint8Array) {
+      const bytes = typeof pre === "string" ? Buffer.byteLength(pre, "utf8") : pre.length;
+      if (bytes > MAX_BODY_BYTES) throw tooLarge();
+      const text = typeof pre === "string" ? pre : Buffer.from(pre).toString("utf8");
+      return text ? JSON.parse(text) : {};
+    }
+    if (typeof pre === "object") {
+      // JSON.stringify can throw (circular, BigInt from a custom parser): the
+      // caller maps any throw to 400 bad_request_body.
+      const serialized = JSON.stringify(pre);
+      if (serialized !== undefined && Buffer.byteLength(serialized, "utf8") > MAX_BODY_BYTES) {
+        throw tooLarge();
+      }
+    }
+    return pre;
+  }
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
     total += chunk.length;
-    if (total > MAX_BODY_BYTES) throw new Error("body_too_large");
+    if (total > MAX_BODY_BYTES) throw tooLarge();
     chunks.push(chunk);
   }
   const text = Buffer.concat(chunks).toString("utf8");
@@ -119,7 +164,7 @@ export function qidMiddleware(qid, { basePath = "" } = {}) {
           /* no body / not JSON: a plain challenge fetch */
         }
         const out = await qid.challenge(undefined, { retire, retireSecret });
-        return sendJson(res, 200, out);
+        return sendJson(res, 200, challengeResponse(out));
       }
 
       if (route === "POST /verify") {
@@ -139,7 +184,11 @@ export function qidMiddleware(qid, { basePath = "" } = {}) {
         } catch {
           return sendJson(res, 400, { ok: false, reason: "bad_request_body" });
         }
-        const proof = body.proof && typeof body.proof === "object" ? body.proof : body;
+        // A body that parsed to anything but a JSON object (null, an array, a
+        // number, a string, true) is not a proof: refuse it here, the same way
+        // in both adapters, instead of letting `body.proof` throw into a 500.
+        if (!isJsonObject(body)) return sendJson(res, 400, { ok: false, reason: "bad_request_body" });
+        const proof = isJsonObject(body.proof) ? body.proof : body;
         const result = await qid.verify(proof);
         if (!result.ok) return sendJson(res, 401, { ok: false, reason: result.reason });
         appendSetCookie(res, sessionCookie(qid, result.token, qid.sessionMaxAgeMs));
@@ -153,7 +202,8 @@ export function qidMiddleware(qid, { basePath = "" } = {}) {
         } catch {
           return sendJson(res, 400, { ok: false, reason: "bad_request_body" });
         }
-        const proof = body.proof && typeof body.proof === "object" ? body.proof : body;
+        if (!isJsonObject(body)) return sendJson(res, 400, { ok: false, reason: "bad_request_body" });
+        const proof = isJsonObject(body.proof) ? body.proof : body;
         const result = await qid.submitProof(proof);
         if (!result.ok) return sendJson(res, 401, { ok: false, reason: result.reason });
         return sendJson(res, 200, { ok: true, address: result.address });
@@ -181,7 +231,13 @@ export function qidMiddleware(qid, { basePath = "" } = {}) {
         // `confirm=1` is the user's acceptance of the address poll() reported on the
         // previous call. Without it the server reports the address and mints nothing —
         // see the address confirmation gate in core.js.
-        const result = await qid.poll(query.get("nonce"), query.get("secret"), {
+        //
+        // The poll secret is read from the X-Qid-Poll-Secret header first, so it
+        // stays out of access logs and proxy logs; the ?secret= query parameter
+        // is still accepted for clients that predate the header.
+        const secret = pickPollSecret(req.headers?.[POLL_SECRET_HEADER], query.get("secret"));
+        if (secret === null) return sendJson(res, 200, SECRET_MISSING);
+        const result = await qid.poll(query.get("nonce"), secret, {
           confirm: query.get("confirm") === "1",
         });
         if (result.status === "confirm") {

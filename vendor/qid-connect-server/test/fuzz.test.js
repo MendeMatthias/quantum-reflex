@@ -5,7 +5,10 @@
 // Deterministic (seeded mulberry32), fixed iteration counts, no dependencies.
 // Replay a failure with QID_FUZZ_SEED=<base seed printed in the failure>.
 //
-// Findings are kept as skipped tests whose comment starts with "FOUND:".
+// Findings were kept as skipped tests whose comment starts with "FOUND:". All
+// three are fixed (pre-audit hardening) and now run as regression tests.
+//
+// SPDX-License-Identifier: Apache-2.0
 
 import { test, expect, describe } from "bun:test";
 import { Readable } from "node:stream";
@@ -409,8 +412,6 @@ describe("HTTP body readers: middleware.js readJsonBody and next.js readJsonCapp
       } else if (k === 3) {
         text = r.pick(['{"proof":', "[", "{}", "[]", '""', "0", "true", '{"proof":{"challenge":{"nonce":"' + "ab".repeat(32) + '"}}}', "﻿{}", '{"a":1}garbage', "{'a':1}"]);
       } else text = randString(r, 200);
-      // a top-level JSON null is the separate FOUND reproducer below
-      if (typeof text === "string" && text.trim() === "null") continue;
       const bytes = Buffer.from(text);
       for (const path of ["/verify", "/proof"]) {
         const e = await expressCall(mw, { path, chunks: splitRandom(r, bytes) });
@@ -421,19 +422,19 @@ describe("HTTP body readers: middleware.js readJsonBody and next.js readJsonCapp
     }
   }, 60000);
 
-  test("next.js answers a top-level JSON null body with a refusal", async () => {
-    expect((await nextCall(nx, { parts: ["null"] })).status).toBe(401);
-  });
-
-  // FOUND: packages/server/src/middleware.js:139-140 and :153-154. A body that
-  // parses to JSON `null` makes `body.proof` throw a TypeError, which the outer
-  // catch turns into a 500 "server_error", where next.js:137 (`body?.proof`)
-  // answers the same body with 401. Not exploitable (no state is touched) but a
-  // client-triggerable 500 and an adapter disagreement. Skipped so the suite
-  // stays green; un-skip once fixed.
-  test.skip("FOUND: express adapter answers 500 to a JSON null body on /verify and /proof", async () => {
-    for (const path of ["/verify", "/proof"]) {
-      expect((await expressCall(mw, { path, chunks: ["null"] })).status).toBe(401);
+  // FIXED (was FOUND: middleware.js:139-140 and :153-154). A body that parsed
+  // to JSON `null` made `body.proof` throw a TypeError, which the outer catch
+  // turned into a 500 "server_error", while next.js (`body?.proof`) answered the
+  // same body with 401. Both adapters now refuse ANY non-object body (null, an
+  // array, a primitive) with the same 400 bad_request_body.
+  test("FOUND (fixed): a non-object JSON body is a 400 bad_request_body on both adapters, never a 500", async () => {
+    for (const text of ["null", "[]", "[1]", "0", "1.5", '""', '"proof"', "true", "false"]) {
+      for (const path of ["/verify", "/proof"]) {
+        const e = await expressCall(mw, { path, chunks: [text] });
+        const n = await nextCall(nx, { path, parts: [text] });
+        expect({ text, path, status: e.status, reason: e.body?.reason }).toEqual({ text, path, status: 400, reason: "bad_request_body" });
+        expect({ text, path, status: n.status, reason: n.body?.reason }).toEqual({ text, path, status: 400, reason: "bad_request_body" });
+      }
     }
   });
 
@@ -474,10 +475,10 @@ describe("session.js verifySessionToken", () => {
     }
   });
 
-  test("single-character mutations are refused, unless only the signature's spelling changed", () => {
+  test("single-character mutations are refused, including re-spellings of the signature", () => {
     const r = rng("session-mutate");
     const N = 8000;
-    announce("verifySessionToken", "single-char mutation / deletion / insertion / truncation: refused; accepted only if header, payload and decoded MAC are identical", r, N);
+    announce("verifySessionToken", "single-char mutation / deletion / insertion / truncation: always refused (strict base64url)", r, N);
     const [h0, p0, s0] = TOKEN.split(".");
     const sigBytes = Buffer.from(s0, "base64url");
     const B64 = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.=+/ \n\u0000"];
@@ -496,7 +497,8 @@ describe("session.js verifySessionToken", () => {
       must(same, r, i, "mutated token accepted with a different header, payload or MAC", m);
       spellings++;
     }
-    console.log(`[fuzz] verifySessionToken | alternative spellings of the genuine signature accepted: ${spellings} of ${N} mutations (see the FOUND test)`);
+    console.log(`[fuzz] verifySessionToken | alternative spellings of the genuine signature accepted: ${spellings} of ${N} mutations`);
+    expect(spellings).toBe(0);
   });
 
   test("validly-MAC'd tokens with malformed claims, or a foreign secret, are refused", () => {
@@ -531,18 +533,31 @@ describe("session.js verifySessionToken", () => {
     expect(verifySessionToken(big, { secret: SECRET, now: NOW })).toBeNull();
   });
 
-  // FOUND: packages/server/src/session.js:11-17 and :33. fromB64url() uses
+  // FIXED (was FOUND: session.js:11-17 and :33). fromB64url() used
   // Buffer.from(s, "base64url"), which is lenient: it skips characters outside
   // the alphabet ("=", "+", "/", whitespace, NUL) and does not require the
-  // unused trailing bits of the last character to be zero. So the genuine
-  // signature segment has several textual spellings and a token with a
-  // re-spelled signature verifies. Header and payload are MAC'd as raw text, so
-  // nothing else is malleable and this is not a forgery; it matters only to code
-  // that keys a denylist or cache on the token string. Skipped; un-skip once
-  // the decoder is strict.
-  test.skip("FOUND: a token with a non-canonical spelling of its signature is accepted", () => {
+  // unused trailing bits of the last character to be zero, so the genuine
+  // signature segment had several textual spellings. Every segment now goes
+  // through decodeBase64urlStrict(), which accepts only the canonical spelling.
+  test("FOUND (fixed): a token with a non-canonical spelling of its signature is refused", () => {
     const [h, p, s] = TOKEN.split(".");
     expect(verify(`${h}.${p}.${s}=`)).toBeNull();
     expect(verify(`${h}.${p}.${s}\n`)).toBeNull();
+    expect(verify(`${h}.${p}.${s}==`)).toBeNull();
+    expect(verify(`${h}.${p}.${s.slice(0, 10)}+${s.slice(10)}`)).toBeNull();
+    expect(verify(`${h}.${p}.${s.slice(0, 10)}\u0000${s.slice(10)}`)).toBeNull();
+    // A different last character that decodes to the same 32 bytes (non-zero
+    // unused trailing bits): 43 chars carry 258 bits, the low 2 are unused.
+    const last = s[s.length - 1];
+    const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const idx = ALPHA.indexOf(last);
+    for (let bits = 1; bits < 4; bits++) {
+      const alt = ALPHA[(idx & ~3) | bits];
+      if (alt === last) continue;
+      const respelled = `${h}.${p}.${s.slice(0, -1)}${alt}`;
+      expect(Buffer.from(respelled.split(".")[2], "base64url").equals(Buffer.from(s, "base64url"))).toBe(true);
+      expect(verify(respelled)).toBeNull();
+    }
+    expect(verify(TOKEN)?.address).toBe(ADDR);
   });
 });

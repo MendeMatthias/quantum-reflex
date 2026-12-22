@@ -2,6 +2,8 @@
 // middleware (Express compatible) on a live http server, once through the
 // Next.js handlers with Web Request objects. The proof comes from the
 // wallet-authentic signer.
+//
+// SPDX-License-Identifier: Apache-2.0
 
 import { test, expect } from "bun:test";
 import { createServer } from "node:http";

@@ -1,6 +1,8 @@
 // Store adapter conformance suite. Every nonce store and account store
 // implementation must pass these, including custom Redis/SQL adapters:
 // import the two run* functions and point them at your adapter.
+//
+// SPDX-License-Identifier: Apache-2.0
 
 import { describe, test, expect } from "bun:test";
 import { Database } from "bun:sqlite";

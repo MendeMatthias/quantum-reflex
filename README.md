@@ -83,7 +83,7 @@ See [`deploy/DEPLOY.md`](deploy/DEPLOY.md) — VM + Caddy + systemd on
 server.mjs                 the one server (static + /qid + /score + /leaderboard + /relic-name)
 public/index.html          the whole frontend (game, board, qID + relic wiring) — one file
 lib/relic-name.mjs         address -> forged relic name (BZA1 name-on-chain + engraving)
-vendor/qid-connect-server/ verbatim @qid/connect-server v1.7.2 (see VENDORED.md; do not edit)
+vendor/qid-connect-server/ verbatim @qid/connect-server v1.8.0 (see VENDORED.md; do not edit)
 tools/signer/              the reference signer, verbatim from qID Connect (the vendored tests use it)
 test/e2e.mjs               full-flow backend test (real PQ proofs)
 test/vendor-pin.mjs        the vendored copy, pinned by sha256 per file (test/vendor-pin.sha256)
@@ -118,4 +118,4 @@ and the server SDK **as-is** — the vendored server is a verbatim copy, never a
 fork, and the verifier is never touched.
 
 ---
-Licensed under the Apache License 2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE). Releases up to v1.0.0 were published under MIT and keep that licence. `vendor/qid-connect-server` and `tools/signer` are verbatim copies from qID Connect 1.7.2 and are under Apache-2.0 too. Two files keep the MIT licence in their headers: the frozen v1 verifier, which is pinned by hash and never edited, and the earlier signer copy in `test/lib`, until it is copied again. [NOTICE](NOTICE) names them. Built on qID Connect by [qid.dev](https://qid.dev).
+Licensed under the Apache License 2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE). Releases up to v1.0.0 were published under MIT and keep that licence. `vendor/qid-connect-server` and `tools/signer` are verbatim copies from qID Connect 1.8.0 and are under Apache-2.0 too. Two files keep the MIT licence in their headers: the frozen v1 verifier, which is pinned by hash and never edited, and the earlier signer copy in `test/lib`, until it is copied again. [NOTICE](NOTICE) names them. Built on qID Connect by [qid.dev](https://qid.dev).

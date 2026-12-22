@@ -9,7 +9,7 @@
 export { createQidConnect } from "./core.js";
 export { qidMiddleware, requireQidSession } from "./middleware.js";
 export { qidNextHandlers, getQidSession } from "./next.js";
-export { IssuedNonceStore, MemoryAccounts } from "./stores.js";
+export { IssuedNonceStore, MemoryAccounts, secretsEqual } from "./stores.js";
 export { SqliteNonceStore, SqliteAccounts } from "./sqlite.js";
 export { signSession, verifySessionToken } from "./session.js";
 

@@ -1,6 +1,8 @@
 // End-to-end core flow: a wallet-authentic signer produces a real proof for a
 // challenge this server issued, and the server verifies it, creates the
 // account by address, and issues a working session. Plus the negative set.
+//
+// SPDX-License-Identifier: Apache-2.0
 
 import { test, expect } from "bun:test";
 import { createQidConnect } from "../src/core.js";

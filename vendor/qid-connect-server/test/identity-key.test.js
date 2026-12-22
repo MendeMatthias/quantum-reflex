@@ -4,6 +4,8 @@
 // one-per-wallet rules". It is not: the value is signer-chosen, not a key the
 // signer proved control of. These tests pin the two facts an integrator has to
 // know, so the claim cannot quietly come back.
+//
+// SPDX-License-Identifier: Apache-2.0
 
 import { test, expect } from "bun:test";
 import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
@@ -43,7 +45,7 @@ test("one seed, many login indexes: different addresses, one recovery leaf hash"
   expect(new Set(proofs.map((p) => p.address)).size).toBe(3);
   // ...while the recovery leaf hash stays put. Stable, and therefore tempting.
   expect(new Set(proofs.map((p) => p.recovery_leaf_hash)).size).toBe(1);
-});
+}, 60_000); // real signatures: up to 5 s on a busy CI machine; 60 s like "npm test"
 
 test("an unrelated key can pair itself with someone else's recovery leaf hash", () => {
   const victim = buildProof(freshSeed(), CHALLENGE);
@@ -96,7 +98,7 @@ test("an accounts adapter keyed on recoveryLeafHash loses the account", async ()
 
   const qid = createQidConnect({
     origin: "https://demo.qid.example",
-    sessionSecret: "x".repeat(40),
+    sessionSecret: "identity-key-test-secret-0123456789abcdef",
     accounts,
   });
 

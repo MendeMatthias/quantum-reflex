@@ -24,6 +24,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { POLL_SECRET_HEADER, SECRET_MISSING, challengeResponse, isJsonObject, pickPollSecret } from "./http-shared.js";
+
 function json(status, body, headers = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -127,7 +129,7 @@ export function qidNextHandlers(qid) {
           /* no body / not JSON: a plain challenge fetch */
         }
         const out = await qid.challenge(undefined, { retire, retireSecret });
-        return json(200, out);
+        return json(200, challengeResponse(out));
       }
 
       if (route === "POST verify") {
@@ -144,7 +146,10 @@ export function qidNextHandlers(qid) {
           if (e && e.tooLarge) return json(400, { ok: false, reason: "body_too_large" });
           return json(400, { ok: false, reason: "bad_request_body" });
         }
-        const proof = body?.proof && typeof body.proof === "object" ? body.proof : body;
+        // Anything but a JSON object (null, an array, a primitive) is not a
+        // proof: 400, identical to the Express adapter.
+        if (!isJsonObject(body)) return json(400, { ok: false, reason: "bad_request_body" });
+        const proof = isJsonObject(body.proof) ? body.proof : body;
         const result = await qid.verify(proof);
         if (!result.ok) return json(401, { ok: false, reason: result.reason });
         return json(
@@ -162,7 +167,8 @@ export function qidNextHandlers(qid) {
           if (e && e.tooLarge) return json(400, { ok: false, reason: "body_too_large" });
           return json(400, { ok: false, reason: "bad_request_body" });
         }
-        const proof = body?.proof && typeof body.proof === "object" ? body.proof : body;
+        if (!isJsonObject(body)) return json(400, { ok: false, reason: "bad_request_body" });
+        const proof = isJsonObject(body.proof) ? body.proof : body;
         const result = await qid.submitProof(proof);
         if (!result.ok) return json(401, { ok: false, reason: result.reason });
         return json(200, { ok: true, address: result.address });
@@ -192,8 +198,15 @@ export function qidNextHandlers(qid) {
           return json(403, { status: "bad_origin" });
         }
         // `confirm=1` is the user's acceptance of the address poll() reported on the
-        // previous call (address confirmation gate, core.js).
-        const result = await qid.poll(url.searchParams.get("nonce"), url.searchParams.get("secret"), {
+        // previous call (address confirmation gate, core.js). The poll secret is
+        // read from the X-Qid-Poll-Secret header first (kept out of logs), with
+        // ?secret= still accepted for older clients, same as the Express adapter.
+        const secret = pickPollSecret(
+          request.headers.get(POLL_SECRET_HEADER),
+          url.searchParams.get("secret")
+        );
+        if (secret === null) return json(200, SECRET_MISSING);
+        const result = await qid.poll(url.searchParams.get("nonce"), secret, {
           confirm: url.searchParams.get("confirm") === "1",
         });
         if (result.status === "confirm") {

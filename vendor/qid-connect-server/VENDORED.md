@@ -3,8 +3,8 @@
 This directory is a **verbatim copy** of `packages/server` from the qID Connect
 monorepo (`qid-connect-lab`, the source of the published `qid-connect`), pinned at:
 
-    @qid/connect-server  v1.7.2
-    upstream commit      824e37a129eb937607694857ab4673042da9954e  (qid-connect-lab, main)
+    @qid/connect-server  v1.8.0
+    upstream commit      681c92b8eeb7d5ba11fa8b9a3a8c8c1915af4c6b  (qid-connect-lab, main)
     licence of the copy  Apache-2.0 (upstream changed from MIT in 4ee942d; the headers say so)
                          except the frozen verifier, which keeps its MIT header (see NOTICE)
 
