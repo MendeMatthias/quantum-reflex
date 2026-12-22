@@ -99,7 +99,23 @@ const qid = createQidConnect({
 
 // This service receives the FULL /qid/* path (raw node:http, no prefix strip).
 const qidRoutes = qidMiddleware(qid, { basePath: "/qid" });
-const guard = requireQidSession(qid);
+const sessionGuard = requireQidSession(qid);
+
+// Every request, and every signed-in handler, runs through this: an unexpected
+// error is logged and answers 500 for that request.
+async function answer(res, handle) {
+  try {
+    await handle();
+  } catch (error) {
+    console.error("request failed:", error);
+    if (res.headersSent) return res.destroy();
+    sendJson(res, 500, { ok: false, reason: "server_error" });
+  }
+}
+
+// The qID guard calls its handler without waiting for it, so the handler needs
+// its own answer().
+const guard = (req, res, handle) => sessionGuard(req, res, () => answer(res, handle));
 
 // ---------------------------------------------------------------------------
 // Leaderboard store — one extra table on the same SQLite db as qID.
@@ -362,7 +378,13 @@ async function serveStatic(req, res, path) {
     res.statusCode = 405;
     return res.end("method not allowed\n");
   }
-  let rel = decodeURIComponent(path);
+  let rel;
+  try {
+    rel = decodeURIComponent(path);
+  } catch {
+    res.statusCode = 400;
+    return res.end("bad request\n");
+  }
   if (rel === "/" || rel === "") rel = "/index.html";
   // Resolve inside PUBLIC_DIR and reject traversal.
   const full = normalize(join(PUBLIC_DIR, rel));
@@ -474,7 +496,9 @@ function securityHeaders(res) {
 // ---------------------------------------------------------------------------
 // Router
 // ---------------------------------------------------------------------------
-const server = createServer((req, res) => {
+const server = createServer((req, res) => answer(res, () => route(req, res)));
+
+function route(req, res) {
   securityHeaders(res);
   let path, query;
   try {
@@ -497,7 +521,7 @@ const server = createServer((req, res) => {
   if (path === "/relic-name" && req.method === "GET") return handleRelicName(req, res);
 
   return serveStatic(req, res, path);
-});
+}
 
 server.listen(PORT, HOST, () => {
   console.log(`Quantum Reflex on http://${HOST}:${PORT}  origin=${ORIGIN}  db=${DB_PATH}`);
