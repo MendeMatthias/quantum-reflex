@@ -70,6 +70,11 @@ async function signIn(base, origin) {
   return { cookie: m[1], address: vBody.address, origin };
 }
 
+// The status of a GET, or the reason there was none.
+async function statusOf(url, headers = {}) {
+  try { return (await fetch(url, { headers })).status; } catch (e) { return e.code || e.name; }
+}
+
 async function postScore(base, session, ms, name) {
   const res = await fetch(base + "/score", {
     method: "POST",
@@ -182,6 +187,10 @@ async function main() {
     eq(board.status, 200, "public GET works signed-out");
     eq(board.body.me, null, "me is null when signed out");
     ok(board.body.leaderboard.every((x) => x.mine === false), "no row flagged mine when signed out");
+
+    console.log("\nmalformed paths");
+    for (const path of ["/%", "/%zz"]) eq(await statusOf(BASE_A + path), 400, `GET ${path} -> 400`);
+    eq(await statusOf(BASE_A + "/"), 200, "the page is served");
   } finally {
     srvA.kill();
   }
@@ -203,6 +212,41 @@ async function main() {
     eq((await postScore(BASE_B, carol, 210)).status, 429, "2nd rapid score rate-limited (429)");
   } finally {
     srvB.kill();
+  }
+
+  // ---- Boot C: a copy with a fault in the static file code and in one signed-in route ----
+  const PORT_C = 8973;
+  const BASE_C = `http://127.0.0.1:${PORT_C}`;
+  const ORIGIN_C = `http://localhost:${PORT_C}`;
+  const srvC = Bun.spawn(["bun", "-e", `
+    const decode = globalThis.decodeURIComponent;
+    globalThis.decodeURIComponent = (s) => (s === "/fault" ? null : decode(s));
+    const stringify = JSON.stringify;
+    JSON.stringify = (v, ...rest) => {
+      if (Array.isArray(v?.names)) throw new Error("fault");
+      return stringify(v, ...rest);
+    };
+    await import("./server.mjs");
+  `], {
+    cwd: ROOT,
+    env: {
+      ...process.env,
+      QID_ORIGIN: ORIGIN_C, QID_HOST: "127.0.0.1", QID_PORT: String(PORT_C),
+      QID_SESSION_SECRET: "e2e-secret-32-chars-minimum-cccccccccc", QID_DB: ":memory:",
+      QR_RELICS: "off",
+    },
+    stdout: "ignore",
+    stderr: "ignore",
+  });
+  try {
+    await waitForHealth(BASE_C);
+    console.log("\nan unexpected error answers 500");
+    const dave = await signIn(BASE_C, ORIGIN_C);
+    eq(await statusOf(BASE_C + "/relic-name", { Cookie: dave.cookie }), 500, "in a signed-in route");
+    eq(await statusOf(BASE_C + "/fault"), 500, "in the static file code");
+    eq(await statusOf(BASE_C + "/"), 200, "the page is served");
+  } finally {
+    srvC.kill();
   }
 
   console.log(`\n${passed} passed, ${failed} failed`);
