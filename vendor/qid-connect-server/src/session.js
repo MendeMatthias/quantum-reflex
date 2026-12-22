@@ -10,12 +10,24 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 const b64url = (buf) => Buffer.from(buf).toString("base64url");
 
-function fromB64url(s) {
-  try {
-    return Buffer.from(s, "base64url");
-  } catch {
-    return null;
-  }
+const B64URL_ALPHABET = /^[A-Za-z0-9_-]*$/;
+
+// Strict base64url decoder (RFC 4648 section 5, unpadded). Returns a Buffer, or
+// null for anything that is not the ONE canonical spelling of its bytes.
+//
+// Buffer.from(s, "base64url") is lenient: it skips characters outside the
+// alphabet ("=", "+", "/", whitespace, NUL) and ignores the unused trailing bits
+// of the last character. That gave the genuine signature segment several valid
+// spellings, so code keying a denylist or cache on the token string could be
+// bypassed by re-spelling it. This decoder refuses padding and stray
+// characters, refuses an impossible length (one leftover character), and
+// re-encodes the result and compares, which also refuses non-zero trailing
+// bits. Every base64/base64url decode of outside input in this package goes
+// through here.
+export function decodeBase64urlStrict(s) {
+  if (typeof s !== "string" || !B64URL_ALPHABET.test(s) || s.length % 4 === 1) return null;
+  const buf = Buffer.from(s, "base64url");
+  return buf.toString("base64url") === s ? buf : null;
 }
 
 // Create a session token for a verified address.
@@ -42,11 +54,11 @@ export function verifySessionToken(token, { secret, now = Date.now() }) {
   const [h, p, s] = parts;
 
   const expected = createHmac("sha256", secret).update(`${h}.${p}`).digest();
-  const got = fromB64url(s);
+  const got = decodeBase64urlStrict(s);
   if (!got || got.length !== expected.length || !timingSafeEqual(got, expected)) return null;
 
-  const headerBuf = fromB64url(h);
-  const payloadBuf = fromB64url(p);
+  const headerBuf = decodeBase64urlStrict(h);
+  const payloadBuf = decodeBase64urlStrict(p);
   if (!headerBuf || !payloadBuf) return null;
   let header, payload;
   try {

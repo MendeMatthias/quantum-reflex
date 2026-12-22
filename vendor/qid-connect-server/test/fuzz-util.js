@@ -1,6 +1,8 @@
 // Deterministic, dependency-free fuzz helpers for the pre-audit property tests.
 // mulberry32 PRNG; the seed is printed so any failure replays exactly:
 //   QID_FUZZ_SEED=<base seed> bun test packages/server/test/fuzz.test.js
+//
+// SPDX-License-Identifier: Apache-2.0
 
 export function mulberry32(seed) {
   let a = seed >>> 0;

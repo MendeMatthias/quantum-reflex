@@ -1,5 +1,7 @@
 // The verifier and the test vectors are frozen v1 artifacts. This test fails
 // if either file changes by a single byte.
+//
+// SPDX-License-Identifier: Apache-2.0
 
 import { test, expect } from "bun:test";
 import { createHash } from "node:crypto";

@@ -32,6 +32,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import { secretsEqual } from "./stores.js";
+
 // Re-claim window for a lost 'done' response. MUST match stores.js — the two
 // implementations are held to one shared conformance suite, so a drift here shows up
 // as a store-specific test failure rather than as a behaviour difference in production.
@@ -67,10 +69,14 @@ export class SqliteNonceStore {
     this._consume = db.prepare(
       `UPDATE ${table} SET used = 1 WHERE nonce = ? AND used = 0 AND at >= ?`
     );
-    // Secret-bound burn for the rotating widget: match the secret in the WHERE so
-    // only the issuing browser can retire the nonce (atomic, one row at most).
+    // Secret-bound burn for the rotating widget. The secret is NOT compared in
+    // SQL (a `secret = ?` comparison short-circuits on the first differing
+    // byte): retire() reads the row by nonce, compares in constant time, then
+    // flips used 0 -> 1 guarded by used = 0 (one winner) and by the `at` it read
+    // (a re-issue of the same nonce in between cannot be burned by the old
+    // secret).
     this._retire = db.prepare(
-      `UPDATE ${table} SET used = 1 WHERE nonce = ? AND used = 0 AND at >= ? AND secret IS NOT NULL AND secret = ?`
+      `UPDATE ${table} SET used = 1 WHERE nonce = ? AND used = 0 AND at >= ? AND at = ?`
     );
     this._complete = db.prepare(`UPDATE ${table} SET address = ? WHERE nonce = ? AND at >= ?`);
     this._markClaimed = db.prepare(`UPDATE ${table} SET claimed_at = ? WHERE nonce = ? AND claimed_at = 0`);
@@ -91,11 +97,10 @@ export class SqliteNonceStore {
   }
   retire(nonce, secret, now = Date.now()) {
     if (typeof secret !== "string" || !secret) return false;
-    // The secret is compared inside the UPDATE. Constant-time comparison is not
-    // available in SQL, but a retire only burns a nonce (a DoS-grade action, not
-    // a login), so a timing side channel here reveals nothing that moves funds
-    // or grants a session.
-    return this._retire.run(nonce, now - this.ttlMs, secret).changes === 1;
+    const rec = this._get.get(nonce);
+    if (!rec || rec.used || now - rec.at > this.ttlMs) return false;
+    if (!rec.secret || !secretsEqual(rec.secret, secret)) return false;
+    return this._retire.run(nonce, now - this.ttlMs, rec.at).changes === 1;
   }
   complete(nonce, address, now = Date.now()) {
     return this._complete.run(address, nonce, now - this.ttlMs).changes === 1;
@@ -106,7 +111,7 @@ export class SqliteNonceStore {
       !rec ||
       now - rec.at > this.ttlMs ||
       !rec.secret ||
-      !timingSafeEqualStr(rec.secret, secret)
+      !secretsEqual(rec.secret, secret)
     ) {
       return { status: "expired" };
     }
@@ -183,11 +188,4 @@ export class SqliteAccounts {
     this._patch.run(JSON.stringify(profile), address);
     return this._row(this._get.get(address));
   }
-}
-
-function timingSafeEqualStr(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
 }

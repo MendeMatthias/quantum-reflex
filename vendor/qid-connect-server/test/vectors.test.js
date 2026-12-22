@@ -2,6 +2,8 @@
 // verifier copy, exactly as qID-signin-v1/test-vectors/run-vectors.mjs does,
 // including the signer equivalence check (the shipped signer must reproduce
 // the wallet-authentic address and a proof the verifier accepts).
+//
+// SPDX-License-Identifier: Apache-2.0
 
 import { test, expect } from "bun:test";
 import { readFileSync } from "node:fs";

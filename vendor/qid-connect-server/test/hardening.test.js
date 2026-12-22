@@ -3,13 +3,15 @@
 // Each test below corresponds to a defect that was reproduced BY EXECUTION before
 // it was fixed. They are written to sweep the input SHAPE rather than one flip
 // point: a single-point test passed a broken "snapshot" earlier in this series.
+//
+// SPDX-License-Identifier: Apache-2.0
 import { test, expect } from "bun:test";
 import { createQidConnect } from "../src/core.js";
 import { IssuedNonceStore, MemoryAccounts } from "../src/stores.js";
 import { buildProof } from "../../../tools/signer/btx-sign-ownership.mjs";
 
 const ORIGIN = "https://app.example";
-const SECRET = "s".repeat(40);
+const SECRET = "hardening-test-secret-0123456789abcdefgh";
 const makeQid = (opts = {}) => createQidConnect({ origin: ORIGIN, sessionSecret: SECRET, ...opts });
 const freshSeed = () => crypto.getRandomValues(new Uint8Array(32));
 
@@ -52,7 +54,7 @@ test("NEW-1: an uppercase address canonicalizes and does not fork the account", 
     // a fine outcome — what must never happen is acceptance under a second key.
     expect(await accounts.get(lower.address.toUpperCase())).toBe(null);
   }
-});
+}, 60_000); // real signatures: up to 5 s on a busy CI machine; 60 s like "npm test"
 
 // ---------------------------------------------------------------------------
 // Boundary snapshot: verify() deep-clones the proof before the frozen verifier
