@@ -3,236 +3,90 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
-<meta name="theme-color" content="#000000" />
 <title>Quantum Reflex: out-react a quantum computer</title>
-<link rel="preconnect" href="https://qid.dev" crossorigin>
-<link rel="modulepreload" href="https://qid.dev/connect/widget.js" crossorigin>
-<meta name="description" content="How fast are your reflexes? Can you out-react a quantum computer? Play 5 rounds, sign in with your BTX wallet, land on the global leaderboard." />
+<meta name="description" content="A free reaction game on BTX. Play five rounds, sign in with your BTX wallet through qID Connect, and take your place on the global leaderboard." />
 <link rel="canonical" href="https://play.qid.dev/" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#050607" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#d9f3ea" />
 
 <!-- Open Graph / social share -->
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="Quantum Reflex" />
+<meta property="og:site_name" content="qID" />
 <meta property="og:title" content="Quantum Reflex: out-react a quantum computer" />
-<meta property="og:description" content="A post-quantum reaction game on BTX. Play 5 rounds, sign in with your BTX wallet through qID Connect, and land on the global leaderboard. No email, no password." />
+<meta property="og:description" content="Five rounds, one green light. Sign in with your BTX wallet through qID Connect and take your place on the global leaderboard." />
 <meta property="og:url" content="https://play.qid.dev/" />
-<meta property="og:image" content="https://play.qid.dev/og.png?v=2" />
+<meta property="og:image" content="https://play.qid.dev/og.png?v=3" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Quantum Reflex: a neon Higgs field particle collision with the qID logo" />
+<meta property="og:image:alt" content="Quantum Reflex: a dark violet game stage that has just turned green, with the qID logo" />
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Quantum Reflex: out-react a quantum computer" />
-<meta name="twitter:description" content="Sign in with your BTX wallet through qID Connect and land on the global leaderboard. No email, no password." />
-<meta name="twitter:image" content="https://play.qid.dev/og.png?v=2" />
-<meta name="twitter:image:alt" content="Quantum Reflex: a neon Higgs field particle collision with the qID logo" />
+<meta name="twitter:description" content="Five rounds, one green light. Sign in with your BTX wallet through qID Connect and take your place on the global leaderboard." />
+<meta name="twitter:image" content="https://play.qid.dev/og.png?v=3" />
+<meta name="twitter:image:alt" content="Quantum Reflex: a dark violet game stage that has just turned green, with the qID logo" />
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
-<style>
-  :root {
-    --bg: #000000;
-    --ink: #f5f7ff;
-    --muted: #838da6;
-    --glass: rgba(255,255,255,.035);
-    --glass-2: rgba(255,255,255,.06);
-    --line: rgba(255,255,255,.09);
-    --line-2: rgba(255,255,255,.16);
-    --accent: #895cff;     /* violet */
-    --accent-2: #33e6ff;   /* cyan */
-    --gold: #ffcf5c;
-    --wait: #ff2d55;
-    --go: #00e58c;
-    --go-ink: #001c11;
-    --radius: 24px;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; }
-  body {
-    background:
-      radial-gradient(58vw 42vh at 16% -8%, rgba(137,92,255,.20), transparent 60%),
-      radial-gradient(52vw 40vh at 90% -6%, rgba(51,230,255,.15), transparent 60%),
-      #000;
-    background-attachment: fixed;
-    color: var(--ink);
-    font: 16px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-    min-height: 100dvh;
-    padding: env(safe-area-inset-top) 16px calc(28px + env(safe-area-inset-bottom));
-  }
-  .wrap { max-width: 540px; margin: 0 auto; }
-
-  header { text-align: center; padding: 34px 4px 12px; }
-  /* Top bar: back to qID, jump to the leaderboard, and the persistent connect button. */
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; min-height: 44px; }
-  .topbar-left { display: flex; align-items: center; gap: 16px; }
-  .topbar-left a { color: var(--muted); font-size: 14px; font-weight: 600; }
-  .topbar-left a:hover { color: var(--ink); text-decoration: none; }
-  .topbar-left .back { color: var(--ink); }
-  .topbar-connect { display: flex; align-items: center; gap: 8px; }
-  .topbar-connect #account:empty, .topbar-connect #signin:empty { display: none; }
-
-  /* Animated 5-colour title — the gradient drifts continuously. */
-  h1 {
-    margin: 0;
-    font-size: clamp(34px, 9vw, 52px);
-    font-weight: 850; line-height: 1.02; letter-spacing: -.03em;
-    background-image: linear-gradient(100deg, #33e6ff, #895cff, #ff5cc8, #3d7bff, #00e58c, #33e6ff);
-    background-size: 220% 100%;
-    -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent; color: transparent;
-    animation: titleflow 6s ease-in-out infinite;
-  }
-  @keyframes titleflow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-  .tag { margin: 12px auto 0; max-width: 30ch; color: var(--muted); font-size: 15px; }
-
-  /* Reaction stage. Background flips are INSTANT (no transition) so green is not
-     delayed and the measured ms is honest. */
-  .stage {
-    position: relative; width: 100%; min-height: 46dvh; margin-top: 22px;
-    border-radius: var(--radius);
-    background: var(--glass);
-    border: 1px solid var(--line);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 30px 80px -30px rgba(0,0,0,.9);
-    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-    display: grid; place-items: center; text-align: center;
-    cursor: pointer; user-select: none; -webkit-user-select: none;
-    touch-action: manipulation; overflow: hidden;
-    transition: transform .09s ease;
-  }
-  .stage::before {  /* soft accent halo, swapped per state */
-    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    box-shadow: inset 0 0 70px -24px var(--halo, transparent);
-  }
-  .stage:active { transform: scale(.99); }
-  .stage-inner { padding: 24px; position: relative; }
-  .big { font-size: clamp(34px, 10vw, 54px); font-weight: 850; letter-spacing: -.02em; }
-  .sub { margin-top: 10px; color: var(--muted); font-size: 15px; min-height: 1.4em; letter-spacing: .01em; }
-
-  .stage.state-idle { --halo: rgba(137,92,255,.55); }
-  .stage.state-idle .big { background: linear-gradient(180deg,#fff,#c7ccf7); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .stage.state-wait  { background: rgba(255,45,85,.06); border-color: rgba(255,45,85,.42); --halo: rgba(255,45,85,.65); }
-  .stage.state-wait  .big { color: var(--wait); }
-  .stage.state-wait  .sub { color: #ff9fb0; }
-  .stage.state-go    { background: var(--go); border-color: var(--go); box-shadow: 0 0 0 1px var(--go), 0 0 95px rgba(0,229,140,.55); }
-  .stage.state-go    .big { color: var(--go-ink); text-shadow: 0 1px 0 rgba(255,255,255,.25); }
-  .stage.state-early { background: rgba(255,45,85,.08); border-color: rgba(255,45,85,.35); --halo: rgba(255,45,85,.5); }
-  .stage.state-early .big { color: #ff6b83; font-size: clamp(22px, 6.5vw, 30px); }
-  .stage.state-round .big { color: var(--accent-2); text-shadow: 0 0 30px rgba(51,230,255,.5); }
-  .stage.state-done  { --halo: rgba(51,230,255,.4); }
-  .stage.state-done  .big { color: var(--ink); font-size: clamp(26px, 7.5vw, 38px); }
-
-  .dots { display: flex; gap: 9px; justify-content: center; align-items: center; margin: 18px 0 2px; }
-  .dot { width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,.14); transition: width .25s ease, background .25s ease, box-shadow .25s ease; }
-  .dot.on { background: var(--accent-2); box-shadow: 0 0 12px rgba(51,230,255,.7); }
-  .dot.cur { width: 22px; background: var(--accent); box-shadow: 0 0 14px rgba(137,92,255,.7); }
-
-  /* Cards */
-  .card {
-    margin-top: 18px; padding: 22px 20px; border-radius: var(--radius);
-    background: var(--glass); border: 1px solid var(--line);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    animation: rise .35s cubic-bezier(.2,.7,.3,1) both;
-  }
-  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  .avg { text-align: center; color: var(--muted); font-size: 15px; letter-spacing: .02em; }
-  .avg #avgMs { display: block; color: var(--ink); font-size: 56px; font-weight: 850; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-  .avg .unit { font-size: 15px; color: var(--muted); font-weight: 600; }
-  .rankline { text-align: center; color: var(--accent-2); margin-top: 12px; font-size: 15px; font-weight: 600; }
-  .rankref { color: var(--muted); font-weight: 400; }
-  .rounds { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 16px 0 4px; }
-  .pill { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); background: var(--glass-2); border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; }
-  .pill.best { color: var(--go); border-color: rgba(0,229,140,.4); box-shadow: 0 0 20px -6px rgba(0,229,140,.5); }
-  .pill.early { color: var(--wait); border-color: rgba(255,45,85,.4); }
-  .pill.dropped { opacity: .42; text-decoration: line-through; box-shadow: none; }
-
-  .claim { margin-top: 14px; display: grid; gap: 12px; }
-  .cta {
-    appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 750; font-size: 16px; color: #fff;
-    padding: 15px 18px; border-radius: 14px;
-    background: linear-gradient(100deg, var(--accent), #b06bff);
-    box-shadow: 0 12px 40px -12px rgba(137,92,255,.75);
-    transition: transform .08s ease, box-shadow .2s ease;
-  }
-  .cta:hover { box-shadow: 0 14px 46px -10px rgba(137,92,255,.9); }
-  .cta:active { transform: translateY(1px); }
-  .cta.secondary { background: var(--glass-2); color: var(--ink); box-shadow: none; border: 1px solid var(--line-2); font-weight: 650; }
-  .cta.secondary:hover { border-color: var(--accent); }
-  input.name {
-    width: 100%; font: inherit; color: var(--ink);
-    background: rgba(0,0,0,.35); border: 1px solid var(--line-2); border-radius: 12px;
-    padding: 13px 15px; transition: border-color .15s ease, box-shadow .15s ease;
-  }
-  input.name:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(137,92,255,.2); }
-  input.name::placeholder { color: #5a6480; }
-  .youare { text-align: center; font-weight: 750; color: var(--gold); min-height: 1.2em; text-shadow: 0 0 24px rgba(255,207,92,.4); }
-  .hint { text-align: center; color: var(--muted); font-size: 13px; }
-
-  /* Relic chips */
-  .relic-label { text-align: center; color: var(--accent-2); font-size: 13px; margin-bottom: 4px; }
-  .relic-label b { color: var(--ink); font-weight: 700; }
-  .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-  .chip {
-    appearance: none; cursor: pointer; font: inherit; font-size: 14px; font-weight: 650;
-    color: var(--ink); background: var(--glass-2); border: 1px solid var(--line-2);
-    border-radius: 999px; padding: 9px 15px; display: inline-flex; align-items: baseline; gap: 8px;
-    transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
-  }
-  .chip:hover { border-color: var(--accent); }
-  .chip.sel { background: rgba(137,92,255,.2); border-color: var(--accent); color: #fff; box-shadow: 0 0 24px -8px rgba(137,92,255,.9); }
-  .chip .coll { color: var(--muted); font-size: 11px; font-weight: 600; }
-  .chip.sel .coll { color: #cdbcff; }
-
-  #account:not(:empty), #signin:not(:empty) { display: flex; align-items: center; }
-
-  /* Leaderboard */
-  .board { margin-top: 26px; }
-  .board h2 { font-size: 13px; margin: 0 0 4px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-  .board .meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 12px 8px; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; border-bottom-color: var(--line-2); }
-  td.rank, td.ms { font-variant-numeric: tabular-nums; }
-  td.rank { width: 44px; color: var(--muted); font-weight: 700; }
-  td.ms { text-align: right; font-weight: 750; }
-  td.who { max-width: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .addr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); font-size: 13px; }
-  tr.me td { background: rgba(137,92,255,.14); }
-  tr.me td:first-child { border-radius: 10px 0 0 10px; box-shadow: inset 3px 0 0 var(--accent); }
-  tr.me td:last-child { border-radius: 0 10px 10px 0; }
-  tr.top1 td.rank { color: var(--gold); }
-  .empty { color: var(--muted); text-align: center; padding: 22px; }
-
-  footer { text-align: center; color: #8b96b5; font-size: 12px; margin-top: 30px; line-height: 1.7; }
-  footer b { color: var(--muted); font-weight: 600; }
-  a { color: var(--accent-2); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before { transition: none !important; animation: none !important; }
-  }
-</style>
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="preload" href="/assets/fonts/instrument-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/assets/fonts/instrument-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="/assets/qid.css" />
+<link rel="stylesheet" href="/assets/play.css" />
+<link rel="preconnect" href="https://qid.dev" crossorigin />
+<link rel="modulepreload" href="https://qid.dev/connect/widget.js" crossorigin />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": ["VideoGame", "WebApplication"],
+      "@id": "https://play.qid.dev/#game",
+      "url": "https://play.qid.dev/",
+      "name": "Quantum Reflex",
+      "description": "A free reaction game on BTX. Play five rounds, sign in with your BTX wallet through qID Connect, and take your place on the global leaderboard.",
+      "image": "https://play.qid.dev/og.png",
+      "genre": "Reaction game",
+      "gamePlatform": "Web browser",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any",
+      "playMode": "SinglePlayer",
+      "isAccessibleForFree": true,
+      "inLanguage": "en",
+      "isPartOf": { "@type": "WebSite", "@id": "https://qid.dev/#website", "url": "https://qid.dev/", "name": "qID" },
+      "publisher": { "@type": "Organization", "@id": "https://qid.dev/#org", "name": "bonuz technology DMCC", "url": "https://qid.dev/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "qID", "item": "https://qid.dev/" },
+        { "@type": "ListItem", "position": 2, "name": "Quantum Reflex", "item": "https://play.qid.dev/" }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
-<div class="wrap">
-  <div class="topbar">
-    <div class="topbar-left">
-      <a class="back" href="https://qid.dev" title="Back to qID">‹ qID</a>
-      <a href="#board">Leaderboard</a>
-    </div>
-    <div class="topbar-connect">
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="https://qid.dev/" aria-label="qID home"><svg class="qid-logo" viewBox="0 0 142 52" role="img" aria-label="qID"><defs><linearGradient id="slq-h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#3df2b5" stop-opacity=".7"/></linearGradient></defs><rect x="8" y="9" width="15" height="34" rx="3" transform="skewY(-10)" transform-origin="16 26" fill="url(#slq-h)" stroke="#16c48d" stroke-opacity=".85" stroke-width=".8" opacity="0.45"/><rect x="15" y="8" width="15" height="34" rx="3" transform="skewY(-10)" transform-origin="23 26" fill="url(#slq-h)" stroke="#16c48d" stroke-opacity=".85" stroke-width=".8" opacity="0.63"/><rect x="22" y="7" width="15" height="34" rx="3" transform="skewY(-10)" transform-origin="30 26" fill="url(#slq-h)" stroke="#16c48d" stroke-opacity=".85" stroke-width=".8" opacity="0.81"/><rect x="29" y="6" width="15" height="34" rx="3" transform="skewY(-10)" transform-origin="37 26" fill="url(#slq-h)" stroke="#16c48d" stroke-opacity=".85" stroke-width=".8" opacity="0.99"/><text fill="currentColor" x="57" y="37" font-family="Instrument Sans,sans-serif" font-size="30" font-weight="600" letter-spacing="-1.1">qID</text></svg><span>Play</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a class="to-board" href="#board">Leaderboard</a>
       <div id="account"></div>
       <div id="signin"></div>
-    </div>
+    </nav>
   </div>
-  <header>
+</header>
+
+<main>
+<div class="wrap play">
+<div class="game">
+  <section class="arena">
     <h1>Quantum Reflex</h1>
-    <p class="tag">How fast are your reflexes? Can you out-react a quantum computer?</p>
-  </header>
+    <p class="tag">How fast are your reflexes? Can you <span class="nb">out-react</span> a quantum computer?</p>
 
   <div id="stage" class="stage state-idle" role="button" tabindex="0" aria-label="Reaction stage. Activate to start.">
     <div class="stage-inner">
@@ -241,15 +95,16 @@
     </div>
   </div>
   <div id="dots" class="dots" aria-hidden="true"></div>
+  </section>
 
   <section id="summary" class="card" hidden>
-    <div class="avg"><span id="avgMs">0</span><span class="unit"> ms · best 4 of 5</span></div>
+    <div class="avg"><span id="avgMs">0</span><span class="unit">milliseconds, your best 4 of 5</span></div>
     <div id="rankLine" class="rankline"></div>
     <div id="rounds" class="rounds"></div>
     <div class="claim">
       <div id="claimWrap" class="claim">
         <div id="relicWrap" hidden>
-          <div class="relic-label">Claim under the name you forged into your relic:</div>
+          <div class="relic-label">Take your place with a name from your relic:</div>
           <div id="relicChips" class="chips"></div>
         </div>
         <input id="nameInput" class="name" maxlength="32" placeholder="Name for the board (optional)" aria-label="Name for the leaderboard (optional)" autocomplete="off" />
@@ -262,20 +117,49 @@
     </div>
   </section>
 
-  <section class="board" id="board">
+</div>
+
+  <section class="card" id="board">
     <h2>Global leaderboard</h2>
-    <div id="boardMeta" class="meta">Loading…</div>
+    <p id="boardMeta" class="meta">Loading…</p>
     <table>
-      <thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col" style="text-align:right">Best</th></tr></thead>
+      <thead><tr><th scope="col" class="rank">#</th><th scope="col">Player</th><th scope="col">Best</th></tr></thead>
       <tbody id="boardBody"></tbody>
     </table>
   </section>
-
-  <footer>
-    Sign in with <b>qID</b>. The address is the account. No email, no password.<br />
-    Post-quantum login for BTX, by <a href="https://qid.dev" target="_blank" rel="noopener">qid.dev</a>.
-  </footer>
 </div>
+
+<section class="about">
+  <div class="wrap">
+    <div>
+      <h2>Your BTX address is the player</h2>
+      <p>There is no email and no password. qID Connect asks your wallet to sign, and this site checks the
+      post-quantum signature. A sign-in can never move funds. It works with
+      <a href="https://pq-wallet.com/">PQ Wallet for BTX</a> on the computer and
+      <a href="https://www.bonuz.xyz/btx-wallet">bonuz Wallet</a> on the phone.</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="https://qid.dev/connect/how/">How to connect</a>
+      <a class="btn" href="https://qid.dev/connect/integrate/">Add it to your app</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap foot">
+    <nav class="foot-links" aria-label="Footer">
+      <a href="https://qid.dev/">qid.dev</a>
+      <a href="https://qid.dev/connect/">qID Connect</a>
+      <a href="https://build.qid.dev/">Build on BTX</a>
+      <a href="https://build.qid.dev/showcase">Showcase</a>
+      <a href="https://github.com/MendeMatthias/quantum-reflex">Source code</a>
+    </nav>
+    <span>Five rounds. Your best four count.</span>
+  </div>
+</footer>
+
+<template id="slabs"><svg class="slabs" viewBox="4 2 44 44" aria-hidden="true"><defs><linearGradient id="slab-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#3df2b5" stop-opacity=".7"/></linearGradient></defs><g fill="url(#slab-fill)" stroke="#16c48d" stroke-opacity=".85" stroke-width=".8"><rect x="8" y="9" width="15" height="34" rx="3" transform="skewY(-10)" transform-origin="16 26" opacity=".45"/><rect x="15" y="8" width="15" height="34" rx="3" transform="skewY(-10)" transform-origin="23 26" opacity=".63"/><rect x="22" y="7" width="15" height="34" rx="3" transform="skewY(-10)" transform-origin="30 26" opacity=".81"/><rect x="29" y="6" width="15" height="34" rx="3" transform="skewY(-10)" transform-origin="37 26" opacity=".99"/></g></svg></template>
 
 <script type="module">
   // ------------------------------------------------------------------ config
@@ -346,7 +230,7 @@
     times.push(EARLY_PENALTY);   // this round scores the max; no free retry
     earlyFlags.push(true);
     state = S.EARLY;
-    setStage("state-early", "Too early!", "Counts as a miss — your worst round gets dropped");
+    setStage("state-early", "Too early!", "It counts as a miss. Your worst round gets dropped.");
     renderDots();
     holdTimer = setTimeout(() => {
       round++;
@@ -394,7 +278,7 @@
     rankLine.append(document.createTextNode(verdict(avg) + " "));
     const ref = document.createElement("span");
     ref.className = "rankref";
-    ref.textContent = "Best 4 of 5 count; your worst round is dropped.";
+    ref.textContent = "Your worst round is dropped.";
     rankLine.append(ref);
 
     roundsEl.innerHTML = "";
@@ -434,7 +318,7 @@
     // Signed in: look for a name they forged into a relic they hold.
     setClaimMode("none");
     qidNote.hidden = false;
-    qidNote.textContent = "Reading the name you forged into your relic…";
+    qidNote.textContent = "Reading the names in your relics…";
     let names = [];
     try { names = (await ensureRelicNames()) || []; } catch { names = []; }
     qidNote.hidden = true; qidNote.textContent = "";
@@ -542,9 +426,8 @@
     }
     if (r.mine) {
       const you = document.createElement("span");
-      you.textContent = "  (you)";
-      you.style.color = "var(--accent)";
-      you.style.fontSize = "12px";
+      you.className = "you";
+      you.textContent = "you";
       who.appendChild(you);
     }
 
@@ -564,18 +447,20 @@
       if (!data.leaderboard || data.leaderboard.length === 0) {
         const tr = document.createElement("tr");
         const td = document.createElement("td");
-        td.colSpan = 3; td.className = "empty";
-        td.textContent = "No scores yet. Be the first.";
+        td.colSpan = 3; td.className = "none";
+        const lead = document.createElement("b");
+        lead.textContent = "No scores yet";
+        td.append($("slabs").content.cloneNode(true), lead, "Play five rounds and be the first.");
         tr.appendChild(td); boardBody.appendChild(tr);
       } else {
         for (const r of data.leaderboard) boardBody.appendChild(fmtRow(r));
       }
       const n = data.total_players || 0;
       let meta = n === 1 ? "1 player" : n + " players";
-      if (data.me) meta += ` · you are #${data.me.rank}, best ${data.me.best_ms} ms`;
+      if (data.me) meta += `. You are #${data.me.rank}, best ${data.me.best_ms} ms.`;
       boardMeta.textContent = meta;
     } catch {
-      boardMeta.textContent = "Leaderboard unavailable.";
+      boardMeta.textContent = "The leaderboard does not answer. The next try comes in 20 seconds.";
     }
   }
 
@@ -642,7 +527,7 @@
     console.warn("qID widget unavailable:", err);
     claimBtn.disabled = true;
     qidNote.hidden = false;
-    qidNote.textContent = "Sign-in is temporarily unavailable. Your run still counts locally.";
+    qidNote.textContent = "The sign-in does not work right now. You can still play.";
   }
 
   // Board on load, then a light poll so it feels live during a session.
